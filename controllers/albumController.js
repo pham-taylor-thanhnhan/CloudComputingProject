@@ -14,7 +14,8 @@ exports.getMyAlbums = async (req, res) => {
 
         const albums = await AlbumModel.find({ owner: req.user.id })
             .sort({ isSystem: -1, createdAt: 1 })
-            .populate('images', 'title url');
+            .populate('images', 'title url')
+            .populate('owner', 'username');
 
         res.json(albums);
     } catch (error) {
@@ -24,11 +25,17 @@ exports.getMyAlbums = async (req, res) => {
 
 exports.getAlbumById = async (req, res) => {
     try {
-        const album = await AlbumModel.findById(req.params.id).populate('images', 'title url uploadedBy');
+        const album = await AlbumModel.findById(req.params.id)
+            .populate('images', 'title url uploadedBy')
+            .populate('owner', 'username');
+
         if (!album) return res.status(404).json({ success: false, error: 'Album not found.' });
-        if (album.owner.toString() !== req.user.id) {
+
+        // Quan trọng: owner giờ là object {_id, username}, không còn là ID thô
+        if (album.owner._id.toString() !== req.user.id) {
             return res.status(403).json({ success: false, error: 'You do not have access to this album.' });
         }
+
         res.json(album);
     } catch (error) {
         res.status(500).json({ success: false, error: error.message });
